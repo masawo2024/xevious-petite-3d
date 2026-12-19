@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xevious-petite-3d-v1';
+const CACHE_NAME = 'xevious-petite-3d-20261219-234732';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -14,23 +14,33 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       Promise.allSettled(
-        CORE_ASSETS.map((url) => cache.add(new Request(url, { cache: 'reload' })))
+        CORE_ASSETS.map((url) => cache.add(new Request(url, { cache: 'no-cache' })))
       )
     )
   );
+  // 待機せず即座に新バージョンへ切り替え！
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME)
+            .map((key) => caches.delete(key))
+        )
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {
@@ -40,9 +50,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // ナビゲーションおよび同一オリジンアセットはネットワーク優先＋オフライン時キャッシュフォールバック
+  const isHtmlOrRoot =
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.webmanifest');
+
+  // HTML / マニフェストは HTTP キャッシュをバイパス (cache: 'no-cache') して常に最新を取得し、
+  // オフライン時のみキャッシュへフォールバック！
+  const netReq = isHtmlOrRoot ? new Request(req, { cache: 'no-cache' }) : req;
+
   event.respondWith(
-    fetch(req)
+    fetch(netReq)
       .then((res) => {
         if (res && res.ok && (res.type === 'basic' || res.type === 'default')) {
           const copy = res.clone();
