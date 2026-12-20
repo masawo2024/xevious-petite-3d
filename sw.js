@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xevious-petite-3d-20261220-001041';
+const CACHE_NAME = 'xevious-petite-3d-20261220-054153';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -49,6 +49,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/src/') || url.pathname.startsWith('/@') || url.pathname.startsWith('/node_modules/')) return;
 
   const isHtmlOrRoot =
     req.mode === 'navigate' ||
