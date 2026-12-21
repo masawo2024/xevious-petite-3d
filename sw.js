@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xevious-petite-3d-20261221-201838';
+const CACHE_NAME = 'xevious-petite-3d-20261221-203601';
 const CORE_ASSETS = [
   './',
   './index.html',
