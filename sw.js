@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xevious-petite-3d-20261222-080519';
+const CACHE_NAME = 'xevious-petite-3d-20261222-082153';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       Promise.allSettled(
-        CORE_ASSETS.map((url) => cache.add(new Request(url, { cache: 'no-cache' })))
+        CORE_ASSETS.map((url) => cache.add(new Request(url, { cache: 'no-store' })))
       )
     )
   );
@@ -57,12 +57,14 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('.html') ||
     url.pathname.endsWith('.webmanifest');
 
-  // HTML / マニフェストは HTTP キャッシュをバイパス (cache: 'no-cache') して常に最新を取得し、
+  // HTML / マニフェストは HTTP キャッシュを完全バイパス (cache: 'no-store') して常に最新を取得し、
   // オフライン時のみキャッシュへフォールバック！
-  const netReq = isHtmlOrRoot ? new Request(req, { cache: 'no-cache' }) : req;
+  const fetchPromise = isHtmlOrRoot
+    ? fetch(req.url, { cache: 'no-store' })
+    : fetch(req);
 
   event.respondWith(
-    fetch(netReq)
+    fetchPromise
       .then((res) => {
         if (res && res.ok && (res.type === 'basic' || res.type === 'default')) {
           const copy = res.clone();
